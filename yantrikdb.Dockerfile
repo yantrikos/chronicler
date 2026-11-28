@@ -63,8 +63,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # identical memory/entity/conflict counts, 384-dim ONNX embedder loaded,
 # recall intact. The 0.12.0 notes above are historical; the boot gate below
 # still guards the mcp 2.x crash, so MCP_VERSION stays on 1.x.
+# Upgraded 0.24.0 -> 0.25.0 on 2026-11-28 (engine 0.23.x -> 0.24.0, schema
+# v55 on open). 0.24.0 could not reopen a 256-dim store at all: with
+# YANTRIKDB_EMBEDDER unset it took every store with memories for 384-dim ONNX
+# ("embedding dimension mismatch: expected 384, got 256"), and =multilingual
+# refused any store that already had memories. New stores are created on the
+# engine default (potion-base-8M, 256 dim), so a fresh install broke on its
+# second start. 0.25.0 reads the embedder the store recorded, else its vector
+# dim; 384-dim volumes still open on ONNX. Verified in a venv with this exact
+# install line: 384 ONNX, fresh and multilingual stores all reopen with the
+# variable unset, recall and writes intact. Rolling back to 0.24.0 still
+# opens a 384-dim volume after 0.25.0 has migrated it.
 ARG MCP_VERSION=">=1.9,<2"
-ARG YANTRIKDB_MCP_VERSION="==0.24.0"
+ARG YANTRIKDB_MCP_VERSION="==0.25.0"
 
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install "mcp${MCP_VERSION}" "yantrikdb-mcp[onnx]${YANTRIKDB_MCP_VERSION}"
