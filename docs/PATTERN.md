@@ -2,7 +2,7 @@
 
 *A reusable architecture for giving language models a memory that doesn't lie, doesn't leak, and doesn't silently pollute itself.*
 
-This document describes the memory pattern underlying [Chronicler](https://github.com/spranab/chronicler), a local-first roleplay client. The pattern is not roleplay-specific — it applies to any product that runs an LLM over multi-session, multi-speaker conversations and needs the memory layer to be trustworthy rather than merely clever.
+This document describes the memory pattern underlying [Chronicler](https://github.com/yantrikos/chronicler), a local-first roleplay client. The pattern is not roleplay-specific — it applies to any product that runs an LLM over multi-session, multi-speaker conversations and needs the memory layer to be trustworthy rather than merely clever.
 
 The pattern is built on three mechanical decisions and one prompt-level discipline. Each one addresses a specific failure mode that naive "vector store + recall" memory implementations hit.
 
@@ -203,7 +203,7 @@ are the reference implementation; both ship under 350 lines.
 
 ## Reference implementation
 
-- Code: [chronicler/src/lib](https://github.com/spranab/chronicler/tree/main/src/lib) — specifically `orchestrator/`, `yantrikdb/types.ts`, `instrumentation/`
+- Code: [chronicler/src/lib](https://github.com/yantrikos/chronicler/tree/main/src/lib) — specifically `orchestrator/`, `yantrikdb/types.ts`, `instrumentation/`
 - Full architectural decisions: [ADR-002-memory-conventions](./ADR-002-memory-conventions.md)
 - Tests that verify the properties: `tests/secret-stays-private.test.ts`, `tests/auto-promote.test.ts`, `tests/session-replay.test.ts`, `tests/extract.test.ts`
 - Dogfooding protocol with the pre-declared ship/no-ship rules: [DOGFOOD.md](./DOGFOOD.md)
