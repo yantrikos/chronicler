@@ -83,20 +83,35 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch \
 # Build-time gate. Import + `--version` is NOT enough: yantrikdb-mcp 0.12.0
 # on mcp 2.x imports cleanly and reports its version, then dies the moment
 # the CLI sets a host. So the gate BOOTS THE SERVER with the exact argv
-# docker-compose uses and requires it to still be alive a few seconds later.
+# docker-compose uses and requires it to come up and accept connections.
 # A bad resolve now fails the BUILD instead of shipping a crash-looping image.
+#
+# The gate WAITS for the port (up to 600 s) instead of sleeping a fixed 12 s
+# and probing once. The arm64 image builds under QEMU, where the import alone
+# takes ~48 s and the server is not listening 12 s after launch. From
+# 2026-10-21 to 2026-11-28 every arm64 build failed that way, nothing was
+# pushed, and chronicler-yantrikdb:latest stayed on the 2026-10-01 image. The
+# check that matters is unchanged: if the process exits before the port
+# accepts, the build fails with its log.
 RUN set -eu; \
     python -c "import yantrikdb_mcp; from yantrikdb_mcp.server import mcp; print('import OK')"; \
     yantrikdb-mcp --version; \
     YANTRIKDB_DB_PATH=/tmp/gate.db yantrikdb-mcp --transport streamable-http \
       --host 127.0.0.1 --port 8421 > /tmp/gate.log 2>&1 & \
     GATE_PID=$!; \
-    sleep 12; \
-    if ! kill -0 "$GATE_PID" 2>/dev/null; then \
-      echo "BOOT GATE FAILED — server died with the argv docker-compose uses:"; \
-      cat /tmp/gate.log; exit 1; \
-    fi; \
-    python -c "import socket; s=socket.create_connection(('127.0.0.1', 8421), 5); s.close(); print('boot gate OK — port accepting')"; \
+    waited=0; \
+    until python -c "import socket; socket.create_connection(('127.0.0.1', 8421), 2).close()" 2>/dev/null; do \
+      if ! kill -0 "$GATE_PID" 2>/dev/null; then \
+        echo "BOOT GATE FAILED — server died with the argv docker-compose uses:"; \
+        cat /tmp/gate.log; exit 1; \
+      fi; \
+      if [ "$waited" -ge 600 ]; then \
+        echo "BOOT GATE FAILED — server alive but port 8421 not accepting after ${waited}s:"; \
+        cat /tmp/gate.log; exit 1; \
+      fi; \
+      sleep 5; waited=$((waited + 5)); \
+    done; \
+    echo "boot gate OK — port accepting after ~${waited}s"; \
     kill "$GATE_PID" 2>/dev/null || true; \
     rm -f /tmp/gate.db /tmp/gate.log
 
