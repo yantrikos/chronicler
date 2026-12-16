@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-53%2F53%20green-brightgreen)](#develop)
 
-Chronicler is an open-source, self-hosted **AI roleplay and character-chat app** you run on your own machine with `docker compose up`. It imports the community **v2/v3 character card** format (chub.ai-compatible), talks to **any OpenAI-compatible LLM** — Ollama, OpenAI, Anthropic, OpenRouter, llama.cpp, vLLM, nano-gpt — and remembers what matters about every character across every session, automatically and locally, without sending anything to a cloud.
+Chronicler is an open-source, self-hosted **AI roleplay and character-chat app** you run on your own machine with `docker compose up`. It imports the community **v2/v3 character card** format (chub.ai-compatible), talks to **any OpenAI-compatible LLM** — Ollama, OpenAI, Anthropic, Gemini, OpenRouter, llama.cpp, vLLM, nano-gpt — and remembers what matters about every character across every session, automatically and locally, without sending anything to a cloud.
 
 > The problem with existing RP clients isn't the UI — it's that **memory falls apart after a few sessions**. Chronicler is built on a persistent cognitive memory engine ([YantrikDB](https://github.com/yantrikos/yantrikdb)) with a strict three-tier write contract that keeps canon clean and accumulates real continuity over hundreds of hours.
 
@@ -48,20 +48,11 @@ Both are multi-platform (linux/amd64 + linux/arm64) and rebuilt on every push to
 
 ## First-run in the app
 
-1. **Settings → Your persona** — name + optional description
-2. **Settings → Providers** — add Ollama (local), OpenAI-compat, or Anthropic with a model name
-3. **Settings → Extraction provider** (optional) — small/fast model for background fact extraction. **Use 7B or larger** (e.g. `qwen2.5:7b`). Measured 2026-08-04: at 1.5B the extractor cannot reliably follow fact-attribution rules and will write the user's facts as facts about the character — e.g. storing *"Ren's birthday is April 2nd"* when April 2nd is yours and the character merely repeated it back. 7B and 9B attribute correctly. A structural filter catches the worst artifacts regardless of model, but it cannot repair a confidently mis-attributed fact.
-4. **Settings → Proactive messages** — off by default; `passive` lets the character take initiative when urges accumulate and you've been idle
-5. **+ card** to import a v2/v3 character card, or **demo: Ren** to try the built-in character
-6. Type. Memories appear in the right sidebar as they land.
-
-First-run flow:
-
 1. **Settings → Your persona** — set your user name and (optionally) a short description.
-2. **Settings → Providers** — add an Ollama (local), OpenAI-compat (nano-gpt / OpenRouter / local endpoints), or Anthropic provider with a model name. For Qwen3-family Ollama models, check "disable thinking" — massive latency cut.
-3. **Settings → extraction provider** (optional) — pick a smaller, faster model to run the fact extractor in parallel with generation.
-4. **Settings → save.**
-5. **+ card** to import a v2/v3 character card (.png or .json), or **demo: Ren** to try a built-in character.
+2. **Settings → Providers** — add Ollama (local), OpenAI-compat (nano-gpt / OpenRouter / local endpoints), Anthropic, or Gemini with a model name. For Qwen3-family Ollama models, check "disable thinking" — massive latency cut.
+3. **Settings → Extraction provider** (optional) — small/fast model for background fact extraction. **Use 7B or larger** (e.g. `qwen2.5:7b`). Measured 2026-08-04: at 1.5B the extractor cannot reliably follow fact-attribution rules and will write the user's facts as facts about the character — e.g. storing *"Ren's birthday is April 2nd"* when April 2nd is yours and the character merely repeated it back. 7B and 9B attribute correctly. A structural filter catches the worst artifacts regardless of model, but it cannot repair a confidently mis-attributed fact.
+4. **Settings → Proactive messages** — off by default; `passive` lets the character take initiative when urges accumulate and you've been idle.
+5. **+ card** to import a v2/v3 character card (.png or .json), or **demo: Ren** to try the built-in character.
 6. Type and send. First reply takes a beat while memories seed; subsequent turns stream.
 
 ### My character never replies
@@ -268,6 +259,11 @@ Chronicler is the roleplay client. The memory underneath it is a separate stack 
 - [yantrikdb](https://github.com/yantrikos/yantrikdb) — the cognitive memory engine Chronicler stores canon in: temporal decay, consolidation, contradiction detection. Rust with Python bindings, Apache-2.0.
 - [yantrikdb-mcp](https://github.com/yantrikos/yantrikdb-mcp) — the same memory as an MCP server for Claude Code, Cursor and Windsurf (`pip install yantrikdb-mcp`). This is what Chronicler's docker-compose runs.
 - [yantrikdb-server](https://github.com/yantrikos/yantrikdb-server) — HTTP gateway and HA cluster, if you want one memory store behind several clients.
+- [yantrikdb-client](https://github.com/yantrikos/yantrikdb-client) — Python client SDK for YantrikDB over HTTP, if you're building your own client against the server instead of using Chronicler's.
+- [yantrikdb-hermes-plugin](https://github.com/yantrikos/yantrikdb-hermes-plugin) — the same engine as a memory provider for NousResearch/hermes-agent.
+- [yantrik-memory](https://github.com/yantrikos/yantrik-memory) — the engine wrapped as a framework-agnostic agent memory layer with personality traits and bond progression.
+- [langchain-yantrikdb](https://github.com/yantrikos/langchain-yantrikdb) — the engine as a LangChain VectorStore and ChatMessageHistory.
+- [openclaw-memory-yantrikdb](https://github.com/yantrikos/openclaw-memory-yantrikdb) — the engine as an OpenClaw memory-slot plugin.
 - [@chronicler/grimoire](https://www.npmjs.com/package/@chronicler/grimoire) — the plugin SDK for extending this app (hooks, slash commands, UI slots, MCP integration).
 
 ## License
